@@ -123,7 +123,7 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
         }
     }
 
-    private void cancelLongPress() {
+    private void cancelDirectLongPress() {
         if (longPressRunnable != null) {
             touchHandler.removeCallbacks(longPressRunnable);
             longPressRunnable = null;
@@ -213,7 +213,7 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
                         longPressTriggered = false;
                         final Finger downFinger = fingers[pointerId];
                         xServer.injectPointerMove(downFinger.x, downFinger.y);
-                        cancelLongPress();
+                        cancelDirectLongPress();
                         longPressRunnable = () -> {
                             if (directTouchMode && numFingers == 1 && !directDragging && downFinger.travelDistance() < MAX_TAP_TRAVEL_DISTANCE) {
                                 longPressTriggered = true;
@@ -225,7 +225,7 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
                         touchHandler.postDelayed(longPressRunnable, LONG_PRESS_MILLISECONDS);
                     }
                     else {
-                        cancelLongPress();
+                        cancelDirectLongPress();
                         if (numFingers == 2) {
                             Finger other = findSecondFinger(fingers[pointerId]);
                             if (other != null) {
@@ -261,7 +261,7 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
 
             case MotionEvent.ACTION_UP:
             case MotionEvent.ACTION_POINTER_UP:
-                cancelLongPress();
+                cancelDirectLongPress();
                 if (fingers[pointerId] != null) {
                     fingers[pointerId].update(event.getX(actionIndex), event.getY(actionIndex));
                     handleFingerUp(fingers[pointerId]);
@@ -278,7 +278,7 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
                 break;
 
             case MotionEvent.ACTION_CANCEL:
-                cancelLongPress();
+                cancelDirectLongPress();
                 for (byte i = 0; i < MAX_FINGERS; i++) fingers[i] = null;
                 numFingers = 0;
                 directDragging = false;
@@ -375,7 +375,7 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
             if (directTouchMode && numFingers == 1) {
                 if (!longPressTriggered) {
                     if (!directDragging && finger1.travelDistance() >= MAX_TAP_TRAVEL_DISTANCE) {
-                        cancelLongPress();
+                        cancelDirectLongPress();
                         directDragging = true;
                         pressPointerButtonLeft(finger1);
                     }
@@ -501,7 +501,7 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
 
     public void setDirectTouchMode(boolean directTouchMode) {
         this.directTouchMode = directTouchMode;
-        cancelLongPress();
+        cancelDirectLongPress();
         directDragging = false;
         longPressTriggered = false;
     }
