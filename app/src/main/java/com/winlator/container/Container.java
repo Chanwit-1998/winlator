@@ -36,7 +36,7 @@ public class Container {
     private String dxwrapper = DEFAULT_DXWRAPPER;
     private String dxwrapperConfig = "";
     private String graphicsDriverConfig = "";
-    private String audioDriverConfig = "";
+    private String audioDriverConfig = "latencyMillis=60,performanceMode=1";
     private String wincomponents = DEFAULT_WINCOMPONENTS;
     private String audioDriver = DEFAULT_AUDIO_DRIVER;
     private String drives = DEFAULT_DRIVES;

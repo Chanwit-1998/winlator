@@ -369,4 +369,16 @@
     <string name="present_mode">Present Mode</string>
     <string name="async_pipeline_creation">Async pipeline creation</string>
     <string name="file_location">File Location</string>
+    <string name="direct_touch">Direct Touch</string>
+    <string name="direct_touch_enabled">Direct Touch enabled</string>
+    <string name="direct_touch_disabled">Direct Touch disabled (Touchpad)</string>
+    <string name="scale_mode">Scale Mode</string>
+    <string name="scale_mode_fit">Scale: Fit</string>
+    <string name="scale_mode_fill">Scale: Fill (No bars)</string>
+    <string name="scale_mode_stretch">Scale: Stretch</string>
+    <string name="orientation_mode">Screen Orientation</string>
+    <string name="orientation_landscape">Orientation: Landscape</string>
+    <string name="orientation_portrait">Orientation: Portrait</string>
+    <string name="orientation_auto">Orientation: Auto</string>
+    <string name="smart_fps_cap">Smart FPS Cap</string>
 </resources>

@@ -147,6 +147,7 @@
         <item>English</item>
         <item>Português</item>
         <item>Русский</item>
+        <item>ไทย</item>
     </string-array>
     <string-array name="resource_memory_type_entries">
         <item>@string/auto</item>

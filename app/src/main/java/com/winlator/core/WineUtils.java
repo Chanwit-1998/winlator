@@ -376,4 +376,44 @@ public abstract class WineUtils {
         registryEditor.setStringValues("Software\\Microsoft\\Windows\\CurrentVersion\\Fonts", wineFonts);
         registryEditor.setStringValues("Software\\Microsoft\\Windows NT\\CurrentVersion\\Fonts", wineFonts);
     }
+
+    public static boolean installThaiFonts(Context context, Container container) {
+        if (context == null || container == null) return false;
+        File fontsDir = new File(container.getRootDir(), ".wine/drive_c/windows/Fonts");
+        if (!fontsDir.isDirectory() && !fontsDir.mkdirs()) return false;
+
+        final String[] thaiFontFiles = {"NotoSansThai-Regular.ttf", "NotoSansThai-Bold.ttf"};
+        for (String fontFile : thaiFontFiles) {
+            File target = new File(fontsDir, fontFile);
+            if (!target.isFile()) {
+                FileUtils.copy(context, "fonts/" + fontFile, target);
+            }
+        }
+
+        File systemRegFile = new File(container.getRootDir(), ".wine/system.reg");
+        if (!systemRegFile.isFile()) return false;
+
+        try (WineRegistryEditor registryEditor = new WineRegistryEditor(systemRegFile)) {
+            final String[][] thaiFonts = {
+                {"Noto Sans Thai (TrueType)", "NotoSansThai-Regular.ttf"},
+                {"Noto Sans Thai Bold (TrueType)", "NotoSansThai-Bold.ttf"}
+            };
+            registryEditor.setStringValues("Software\\Microsoft\\Windows\\CurrentVersion\\Fonts", thaiFonts);
+            registryEditor.setStringValues("Software\\Microsoft\\Windows NT\\CurrentVersion\\Fonts", thaiFonts);
+
+            final String fontLinkKey = "Software\\Microsoft\\Windows NT\\CurrentVersion\\FontLink\\SystemLink";
+            final String[] baseFonts = {"Tahoma", "Arial", "Microsoft Sans Serif", "MS Sans Serif", "Segoe UI", "Verdana"};
+            for (String baseFont : baseFonts) {
+                registryEditor.setStringValue(fontLinkKey, baseFont, "NotoSansThai-Regular.ttf,Noto Sans Thai");
+            }
+
+            final String fontSubstitutesKey = "Software\\Microsoft\\Windows NT\\CurrentVersion\\FontSubstitutes";
+            registryEditor.setStringValue(fontSubstitutesKey, "MS Shell Dlg", "Tahoma");
+            registryEditor.setStringValue(fontSubstitutesKey, "MS Shell Dlg 2", "Tahoma");
+            return true;
+        }
+        catch (Exception e) {
+            return false;
+        }
+    }
 }

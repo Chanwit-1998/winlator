@@ -61,6 +61,13 @@ public class GLRenderer implements GLSurfaceView.Renderer, WindowManager.OnWindo
     private int cursorForeColor = 0x000000;
     private boolean screenOffsetYRelativeToCursor = false;
     private float magnifierZoom = 1.0f;
+    private int scaleMode = ViewTransformation.SCALE_MODE_FIT;
+    private volatile float activePointerX = 0.0f;
+    private volatile float activePointerY = 0.0f;
+    private volatile float activeZoom = 1.0f;
+    private boolean smartFpsCap = true;
+    private volatile long lastInteractionTimeMs = 0L;
+    private volatile long lastContentRenderTimeMs = 0L;
     protected short surfaceWidth;
     protected short surfaceHeight;
     public final EffectComposer effectComposer = new EffectComposer(this);
@@ -102,7 +109,7 @@ public class GLRenderer implements GLSurfaceView.Renderer, WindowManager.OnWindo
     public void onSurfaceChanged(GL10 gl, int width, int height) {
         surfaceWidth = (short)width;
         surfaceHeight = (short)height;
-        viewTransformation.update(width, height, xServer.screenInfo.width, xServer.screenInfo.height);
+        viewTransformation.update(width, height, xServer.screenInfo.width, xServer.screenInfo.height, scaleMode);
         viewportNeedsUpdate = true;
     }
 
@@ -122,7 +129,7 @@ public class GLRenderer implements GLSurfaceView.Renderer, WindowManager.OnWindo
 
     protected void drawFrame() {
         if (viewportNeedsUpdate) {
-            if (fullscreen) {
+            if (fullscreen || scaleMode == ViewTransformation.SCALE_MODE_STRETCH) {
                 GLES20.glViewport(0, 0, surfaceWidth, surfaceHeight);
             }
             else GLES20.glViewport(viewTransformation.viewOffsetX, viewTransformation.viewOffsetY, viewTransformation.viewWidth, viewTransformation.viewHeight);
@@ -145,6 +152,9 @@ public class GLRenderer implements GLSurfaceView.Renderer, WindowManager.OnWindo
             pointerY = Mathf.clamp(xServer.pointer.getY() * magnifierZoom - offsetY, 0, xServer.screenInfo.height * scaleY);
         }
 
+        activePointerX = pointerX;
+        activePointerY = pointerY;
+        activeZoom = magnifierZoom;
         XForm.makeTransform(tmpXForm2, -pointerX, -pointerY, magnifierZoom, magnifierZoom, 0);
 
         renderWindows();
@@ -171,6 +181,13 @@ public class GLRenderer implements GLSurfaceView.Renderer, WindowManager.OnWindo
 
     @Override
     public void onUpdateWindowContent(Window window) {
+        if (smartFpsCap) {
+            long now = System.currentTimeMillis();
+            boolean isActive = (now - lastInteractionTimeMs) < 1200L;
+            long minIntervalMs = isActive ? 16L : 33L;
+            if ((now - lastContentRenderTimeMs) < minIntervalMs) return;
+            lastContentRenderTimeMs = now;
+        }
         xServerView.requestRender();
     }
 
@@ -469,5 +486,75 @@ public class GLRenderer implements GLSurfaceView.Renderer, WindowManager.OnWindo
             }
         });
         xServerView.requestRender();
+    }
+
+    public int getScaleMode() {
+        return scaleMode;
+    }
+
+    public void setScaleMode(int scaleMode) {
+        this.scaleMode = scaleMode;
+        if (surfaceWidth > 0 && surfaceHeight > 0) {
+            viewTransformation.update(surfaceWidth, surfaceHeight, xServer.screenInfo.width, xServer.screenInfo.height, scaleMode);
+        }
+        viewportNeedsUpdate = true;
+        xServerView.requestRender();
+    }
+
+    public boolean isSmartFpsCap() {
+        return smartFpsCap;
+    }
+
+    public void setSmartFpsCap(boolean smartFpsCap) {
+        this.smartFpsCap = smartFpsCap;
+    }
+
+    public void markInteractive() {
+        lastInteractionTimeMs = System.currentTimeMillis();
+    }
+
+    public float getActivePointerX() {
+        return activePointerX;
+    }
+
+    public float getActivePointerY() {
+        return activePointerY;
+    }
+
+    public float getActiveZoom() {
+        return activeZoom;
+    }
+
+    public void refreshViewport() {
+        if (surfaceWidth > 0 && surfaceHeight > 0) {
+            viewTransformation.update(surfaceWidth, surfaceHeight, xServer.screenInfo.width, xServer.screenInfo.height, scaleMode);
+        }
+        viewportNeedsUpdate = true;
+        xServerView.requestRender();
+    }
+
+    public void transformViewPointToXServer(float viewX, float viewY, int viewWidth, int viewHeight, float[] out) {
+        float xNorm;
+        float yNorm;
+        int screenW = xServer.screenInfo.width;
+        int screenH = xServer.screenInfo.height;
+
+        if (fullscreen || scaleMode == ViewTransformation.SCALE_MODE_STRETCH) {
+            xNorm = viewWidth > 0 ? viewX / viewWidth : 0.0f;
+            yNorm = viewHeight > 0 ? viewY / viewHeight : 0.0f;
+        }
+        else {
+            float vpW = viewTransformation.viewWidth > 0 ? viewTransformation.viewWidth : viewWidth;
+            float vpH = viewTransformation.viewHeight > 0 ? viewTransformation.viewHeight : viewHeight;
+            xNorm = (viewX - viewTransformation.viewOffsetX) / vpW;
+            yNorm = (viewY - viewTransformation.viewOffsetY) / vpH;
+        }
+
+        float zoom = activeZoom > 0.0f ? activeZoom : 1.0f;
+        float xsX = (xNorm * screenW + activePointerX) / zoom;
+        float xsY = (yNorm * screenH + activePointerY) / zoom;
+
+        out[0] = Mathf.clamp(xsX, 0.0f, Math.max(0, screenW - 1));
+        out[1] = Mathf.clamp(xsY, 0.0f, Math.max(0, screenH - 1));
     }
 }
