@@ -41,7 +41,7 @@
             android:supportsPictureInPicture="true"
             android:launchMode="singleTask"
             android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|density|navigation"
-            android:screenOrientation="fullUser" />
+            android:screenOrientation="sensorLandscape" />
 
         <activity android:name="com.winlator.ControlsEditorActivity"
             android:exported="false"

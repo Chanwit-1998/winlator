@@ -6,7 +6,6 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
-import android.content.pm.ActivityInfo;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.os.Bundle;
@@ -145,7 +144,6 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         AppUtils.hideSystemUI(this);
         AppUtils.keepScreenOn(this);
         preferences = PreferenceManager.getDefaultSharedPreferences(this);
-        applyOrientation(preferences.getInt("display_orientation", 0));
         setContentView(R.layout.xserver_display_activity);
         ForegroundService.startSession(this);
 
@@ -383,14 +381,6 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
                 showInputControlsDialog();
                 drawerLayout.closeDrawers();
                 break;
-            case R.id.menu_item_direct_touch: {
-                boolean enabled = !touchpadView.isDirectTouchMode();
-                touchpadView.setDirectTouchMode(enabled);
-                preferences.edit().putBoolean("direct_touch_mode", enabled).apply();
-                AppUtils.showToast(this, enabled ? R.string.direct_touch_enabled : R.string.direct_touch_disabled);
-                drawerLayout.closeDrawers();
-                break;
-            }
             case R.id.menu_item_toggle_fullscreen:
                 renderer.toggleFullscreen();
                 touchpadView.post(() -> touchpadView.refreshXform());
@@ -403,15 +393,6 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
                 touchpadView.post(() -> touchpadView.refreshXform());
                 int msgRes = nextMode == 1 ? R.string.scale_mode_fill : (nextMode == 2 ? R.string.scale_mode_stretch : R.string.scale_mode_fit);
                 AppUtils.showToast(this, msgRes);
-                drawerLayout.closeDrawers();
-                break;
-            }
-            case R.id.menu_item_orientation: {
-                int nextOrient = (preferences.getInt("display_orientation", 0) + 1) % 3;
-                preferences.edit().putInt("display_orientation", nextOrient).apply();
-                applyOrientation(nextOrient);
-                int orientRes = nextOrient == 1 ? R.string.orientation_portrait : (nextOrient == 2 ? R.string.orientation_auto : R.string.orientation_landscape);
-                AppUtils.showToast(this, orientRes);
                 drawerLayout.closeDrawers();
                 break;
             }
@@ -659,8 +640,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         touchpadView.setSensitivity(globalCursorSpeed);
         touchpadView.setMouseAcceleration(preferences.getBoolean("mouse_acceleration", false));
         touchpadView.setMouseAccelerationAmount(preferences.getFloat("mouse_acceleration_amount", 1.5f));
-        touchpadView.setMoveCursorToTouchpoint(preferences.getBoolean("move_cursor_to_touchpoint", true));
-        touchpadView.setDirectTouchMode(preferences.getBoolean("direct_touch_mode", false));
+        touchpadView.setMoveCursorToTouchpoint(preferences.getBoolean("move_cursor_to_touchpoint", false));
         touchpadView.setFourFingersTapCallback(() -> {
             if (!drawerLayout.isDrawerOpen(GravityCompat.START)) drawerLayout.openDrawer(GravityCompat.START);
         });
@@ -1200,19 +1180,5 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
             return true;
         }
         else return false;
-    }
-
-    private void applyOrientation(int mode) {
-        switch (mode) {
-            case 1:
-                setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT);
-                break;
-            case 2:
-                setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_FULL_USER);
-                break;
-            default:
-                setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
-                break;
-        }
     }
 }
